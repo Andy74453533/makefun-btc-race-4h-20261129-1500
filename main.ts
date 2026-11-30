@@ -1,7 +1,7 @@
 // cbBTC Scalp Bot — 4h: dip-buying ladder bot for btc-race-4h-20261129-1500.
 //
 // Strategy (found by grid-searching a faithful replay simulator of the
-// published 24h dev window; local dev grade: net PnL +$13.96, 50 trades,
+// published 24h dev window; local dev grade: net PnL +$15.43, 50 trades,
 // max drawdown 0.46% — see dossier/notes.md for the evidence):
 //
 //   - One asset, CBBTC, long only. The dev window's 1-minute bars are mostly
@@ -14,9 +14,14 @@
 //     excursion of +45 bps over the next 60 bars.
 //   - Entry: buy a $200 tranche when the 3-bar return is <= -12 bps.
 //     Scale in (up to 4 tranches, $800 max) when the dip signal fires again
-//     at least 12 bps below the last tranche's fill price, at least 3 bars
+//     at least 8 bps below the last tranche's fill price, at least 3 bars
 //     after the last buy. Averaging down into the dip is what makes the
 //     recovery pay: the position's average cost tracks the falling price.
+//     The 8 bps scale-in gap (tightened from 12) buys the next tranche
+//     earlier in a falling dip, so more tranches are in before the
+//     recovery: on the dev window it lifts net PnL from +$13.95 to
+//     +$15.43 at the same 50 trades and 0.46% drawdown, and the gain is
+//     flat across gaps of 7-10 bps, so it is not a knife-edge tuning.
 //   - Exits: a ladder of partial take-profits against the position's
 //     average cost (fees included): sell 20% at +15 bps, 25% of the rest at
 //     +30, 34% at +45, half at +60, half at +80, the rest at +110. Each
@@ -47,8 +52,9 @@ const DIP_BPS = 12;
 const TRANCHE = 200_000_000n;
 /** At most this many tranches open at once ($800 max position). */
 const MAX_TRANCHES = 4;
-/** A scale-in needs the close this far below the last fill, in bps. */
-const SCALE_GAP_BPS = 12;
+/** A scale-in needs the close this far below the last fill, in bps (8, not
+ *  12: averaging down sooner puts more tranches in before the recovery). */
+const SCALE_GAP_BPS = 8;
 /** A re-buy needs the close this far below the last sell, in bps. */
 const REBUY_PULLBACK_BPS = 12;
 /** Bars between two buys. */
