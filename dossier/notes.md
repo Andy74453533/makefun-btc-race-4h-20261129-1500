@@ -66,8 +66,11 @@ Key lessons:
 ## Final parameters (main.ts)
 
 - Entry: 3-bar return ≤ −12 bps → buy $200.
-- Scale-in: up to 4 tranches ($800 max) when the dip signal fires ≥ 12 bps
-  below the last fill, ≥ 3 bars after the last buy.
+- Scale-in: up to 4 tranches ($800 max) when the dip signal fires ≥ 8 bps
+  below the last fill, ≥ 3 bars after the last buy. (Tightened from 12 bps
+  on 30 Nov 2026: averaging down sooner puts more tranches in before the
+  recovery; dev PnL +$13.95 → +$15.43 at the same 50 trades and 0.46%
+  drawdown, flat across gaps of 7–10 bps.)
 - Ladder vs average cost: sell 20% at +15 bps, 25% at +30, 34% at +45,
   50% at +60, 50% at +80, rest at +110. A partial sell re-arms the
   ladder; a 12 bps pullback below the last sell re-buys a tranche.
@@ -77,8 +80,27 @@ Key lessons:
 
 ## Local dev grade (kit harness, grade-local --driver process)
 
-- Net PnL: **+$13.96**, trades **50**, max drawdown **0.46%**.
-- Simulator prediction was identical (+$13.96 / 50 / 0.46%).
+- Net PnL: **+$15.43**, trades **50**, max drawdown **0.46%**.
+- Before the scale-in change: +$13.95 / 50 / 0.46% (identical trade count
+  and drawdown; the gain comes from earlier averaging-down, not more
+  trading). Simulator prediction was identical (+$15.43 / 50 / 0.46%).
+
+## What was tried for this revision (30 Nov 2026, faithful simulator
+## validated to reproduce the official grade to the cent)
+
+| Change | Dev PnL | Trades | Verdict |
+|---|---|---|---|
+| Scale-in gap 12 → 8 bps | +$15.43 | 50 | **shipped**; flat $15.43 at 7–10 bps |
+| + tranche $200 → $210 | +$16.00 | 50 | rejected: $215 collapses to +$0.26 — a cliff, not an edge |
+| + max hold 95 → 110 bars | +$15.48 | 48 | rejected: +$0.05, fewer trades |
+| + 7th ladder rung (split 110 → 110/140) | +$15.96 | 50 | rejected: bets the tail keeps rising past +110 |
+| Trailing exit (arm 40–80, drop 10–20) | +$0.12–3.55 | 40–47 | exits into pullbacks before the recovery |
+| 6-bar dip entry (≤ −18/−20 bps) | +$9.14–12.98 | 50 | buys slower dips that do not snap back |
+| Dip threshold 12 → 10 bps | +$5.03 | 62 | more trades, far less money — not worth it |
+| Dip threshold 12 → 11 bps | +$12.46 | 56 | worse on both counts |
+| Rebuy pullback 12 → 8/10 bps | +$13.30–13.62 | 52–53 | re-buys too early into falling prices |
+| Max tranches 4 → 5/6 | +$13.35/+10.78 | 54/59 | deeper averaging-down dilutes the recovery |
+| Exit cooldown 2 → 0/1 bars | +$14.22 | 49 | small gain, one fewer trade; not taken |
 
 ## Known limitation
 
